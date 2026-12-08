@@ -265,11 +265,13 @@ export async function fetchTrackUserIds(trackId: string): Promise<string[]> {
 
 /** All team project submissions (staff-readable via RLS), enriched with team name + assigned track. */
 export async function fetchTeamProjects(): Promise<any[]> {
-  const { data, error } = await supabase
-    .from('team_projects')
-    .select('team_id, devpost_url, desk_number, submitted_at, updated_at, teams(name)')
-  if (error) throw error
-  const rows = (data as any[]) || []
+  const rows = await fetchAllRows<any>((from, to) =>
+    supabase
+      .from('team_projects')
+      .select('team_id, devpost_url, desk_number, submitted_at, updated_at, teams(name)')
+      .order('team_id', { ascending: true })
+      .range(from, to) as any
+  )
 
   // Best-effort assigned-track per team (may be empty before tracks are finalized).
   const trackByTeamName: Record<string, { id: string; title: any }> = {}
